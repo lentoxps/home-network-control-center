@@ -35,6 +35,10 @@ flowchart LR
 
 ## Captures
 
+**Uptime Kuma — page de statut** (http://localhost:3001/status/lab)
+
+![Page de statut Uptime Kuma](screenshots/uptime-kuma-status.png)
+
 **Pi-hole — DNS & blocage**
 
 ![Dashboard Pi-hole](screenshots/pihole-dashboard.png)
@@ -110,6 +114,7 @@ Pour bloquer les pubs sur tout le réseau, configurer le DNS de la box vers l'IP
 ├── scripts/
 │   └── fix-colima-dns.sh
 ├── screenshots/
+│   ├── uptime-kuma-status.png
 │   ├── pihole-dashboard.png
 │   └── speedtest-dashboard.png
 └── data/                 # volumes Docker (ignoré par git)
