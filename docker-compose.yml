@@ -1,0 +1,46 @@
+name: home-network-control-center
+
+services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    hostname: pihole
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "8081:80/tcp"
+    environment:
+      TZ: ${TZ:-Africa/Casablanca}
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?definir PIHOLE_PASSWORD dans .env}
+      FTLCONF_dns_listeningMode: all
+      FTLCONF_dns_upstreams: "1.1.1.1;8.8.8.8"
+    volumes:
+      - ./data/pihole/etc-pihole:/etc/pihole
+      - ./data/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    cap_add:
+      - NET_ADMIN
+      - SYS_NICE
+    restart: unless-stopped
+
+  uptime-kuma:
+    container_name: uptime-kuma
+    image: louislam/uptime-kuma:1
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./data/uptime-kuma:/app/data
+    restart: unless-stopped
+
+  speedtest-tracker:
+    container_name: speedtest-tracker
+    image: lscr.io/linuxserver/speedtest-tracker:latest
+    ports:
+      - "8080:80"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      APP_KEY: ${SPEEDTEST_APP_KEY:?definir SPEEDTEST_APP_KEY dans .env}
+      DB_CONNECTION: sqlite
+    volumes:
+      - ./data/speedtest-tracker/config:/config
+    restart: unless-stopped
