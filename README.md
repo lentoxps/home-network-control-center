@@ -112,7 +112,7 @@ Appliquer le correctif réseau dans la VM (port 53 + DNS de la VM) :
 ### Récupérer le projet
 
 ```bash
-git clone <URL_DU_DEPOT> home-network-control-center
+git clone https://github.com/lentoxps/home-network-control-center.git
 cd home-network-control-center
 cp .env.example .env
 ```
