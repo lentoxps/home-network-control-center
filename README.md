@@ -221,6 +221,9 @@ make check
 lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(3001|8080|8081)\b'
 ```
 
+`make check` requiert `gitleaks` (`brew install gitleaks`) : sans lui, la cible échoue
+explicitement au lieu d'ignorer le scan des secrets.
+
 Accès depuis le réseau local (optionnel) :
 
 ```bash
