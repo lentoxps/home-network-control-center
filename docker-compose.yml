@@ -1,46 +1,126 @@
 name: home-network-control-center
 
+# Durcissement :
+# - Interfaces d'administration liées à 127.0.0.1 uniquement (non exposées au LAN).
+# - Seul le DNS (53/tcp + 53/udp) est publié sur le réseau local, volontairement.
+# - Mot de passe Pi-hole lu depuis un Docker secret (./secrets/pihole_password.txt),
+#   jamais présent dans les variables d'environnement du conteneur.
+# - Images épinglées par tag + digest (pas de "latest" flottant).
+# - Conteneurs sans privilèges supplémentaires, capacités minimales, limites RAM/PIDs, logs bornés.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   pihole:
     container_name: pihole
-    image: pihole/pihole:latest
+    image: pihole/pihole:2026.12.0@sha256:dfc42061ef48df869b8ac128ff7a5d4af021d113419ac1458995f100f870d026
     hostname: pihole
     ports:
       - "53:53/tcp"
       - "53:53/udp"
-      - "8081:80/tcp"
+      - "127.0.0.1:8081:80/tcp"
     environment:
       TZ: ${TZ:-Africa/Casablanca}
-      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?definir PIHOLE_PASSWORD dans .env}
+      WEBPASSWORD_FILE: pihole_password
       FTLCONF_dns_listeningMode: all
       FTLCONF_dns_upstreams: "1.1.1.1;8.8.8.8"
+      # Pas de CAP_SYS_TIME : la synchronisation d'heure est assurée par l'hôte
+      FTLCONF_ntp_sync_active: "false"
+    secrets:
+      - pihole_password
     volumes:
       - ./data/pihole/etc-pihole:/etc/pihole
       - ./data/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    cap_drop:
+      - ALL
     cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
       - NET_ADMIN
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETGID
+      - SETPCAP
+      - SETUID
       - SYS_NICE
+    # Note : pas de "no-new-privileges" ici — l'entrypoint Pi-hole utilise setcap + capsh
+    # pour transmettre les capacités minimales ci-dessus à pihole-FTL (qui tourne en
+    # utilisateur "pihole"). Le conteneur reste non privilégié et borné par cap_drop: ALL.
+    mem_limit: 512m
+    pids_limit: 256
+    logging: *default-logging
+    networks:
+      - homenet
     restart: unless-stopped
 
   uptime-kuma:
     container_name: uptime-kuma
-    image: louislam/uptime-kuma:1
+    image: louislam/uptime-kuma:2.5.13-rootless@sha256:26b0f4875aba3fb320be37e797bf1f510c79354bf14e722d15146cb7fdf4de50
+    # Image rootless (utilisateur "node") ; l'UID 501 est celui de l'hôte macOS
+    # dans la VM Colima (montage virtiofs), ce qui rend ./data/uptime-kuma inscriptible.
+    user: "501:1000"
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     volumes:
       - ./data/uptime-kuma:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - "no-new-privileges:true"
+    mem_limit: 768m
+    pids_limit: 256
+    logging: *default-logging
+    networks:
+      - homenet
     restart: unless-stopped
 
   speedtest-tracker:
     container_name: speedtest-tracker
-    image: lscr.io/linuxserver/speedtest-tracker:latest
+    image: lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls189@sha256:60bc15f1b022a47571999bc139d0bf2c842ea98b60f227f274ba3cc6c21adc23
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     environment:
       PUID: 1000
       PGID: 1000
       APP_KEY: ${SPEEDTEST_APP_KEY:?definir SPEEDTEST_APP_KEY dans .env}
       DB_CONNECTION: sqlite
+      APP_ENV: production
+      APP_DEBUG: "false"
     volumes:
       - ./data/speedtest-tracker/config:/config
+    # Pas de read_only ici : l'image LinuxServer.io a besoin d'écrire dans /config,
+    # /run et /var/lib/nginx, et son mode read-only désactive PUID/PGID.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+    security_opt:
+      - "no-new-privileges:true"
+    mem_limit: 1g
+    pids_limit: 256
+    logging: *default-logging
+    networks:
+      - homenet
     restart: unless-stopped
+
+secrets:
+  pihole_password:
+    file: ./secrets/pihole_password.txt
+
+networks:
+  homenet:
+    driver: bridge
