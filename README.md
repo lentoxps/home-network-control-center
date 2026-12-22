@@ -60,6 +60,11 @@ Les images sont épinglées par **tag + digest `sha256`** dans `docker-compose.y
 Seules les interfaces d'administration sont limitées à `127.0.0.1` ; le port DNS `53` est
 publié sur le réseau local volontairement.
 
+> **Note :** Les URLs `localhost` ne sont pas des démos publiques : elles fonctionnent
+> uniquement sur la machine qui exécute la stack, après avoir créé `.env` et
+> `secrets/pihole_password.txt`, puis lancé `make up`. Les interfaces d'administration sont
+> volontairement limitées à `127.0.0.1` (non exposées sur Internet).
+
 ## Stack technique
 
 - macOS (Apple Silicon) + **Colima** (Docker sans Docker Desktop)
