@@ -25,7 +25,7 @@ Speedtest Tracker).
 | S-05 | Speedtest Tracker : compte par défaut `admin@example.com` / mot de passe par défaut | Élevée | Email changé (`admin@homelab.local`), mot de passe aléatoire de 24 caractères (hash bcrypt coût 12), identifiants uniquement dans `secrets/speedtest_credentials.txt` (`600`, ignoré) | Connexion testée dans le navigateur avec les nouveaux identifiants |
 | S-06 | Conteneurs sans réduction de privilèges ni limites (caps Docker par défaut, pas de limites RAM/PIDs, logs illimités) | Moyenne | `cap_drop: ALL` + `cap_add` minimal sur Pi-hole (12 caps requis par l'entrypoint/FTL) et Speedtest (7 caps) ; `no-new-privileges` sur Kuma et Speedtest ; `mem_limit`, `pids_limit: 256`, rotation des logs (`10m` × 3), réseau bridge dédié `homenet` | Services healthy, DNS + login + status page fonctionnels |
 | S-07 | Permissions locales laxistes (`.env` en `644`) | Faible | `.env` en `600`, `secrets/` en `700`, fichiers de secrets en `600` ; dossier personnel macOS en `750` | `ls -la .env secrets` |
-| S-08 | Aucun contrôle automatisé de sécurité sur le dépôt | Faible | Workflow GitHub Actions `Security` (gitleaks sur tout l'historique, validation Compose, fichiers sensibles suivis, shellcheck) ; Dependabot (`docker-compose` + GitHub Actions) ; `SECURITY.md` ; alertes et correctifs automatiques Dependabot activés. Dépôt passé **privé** (GitHub Free) : protection de branche, Secret Scanning/Push Protection et reporting privé ne sont plus disponibles (le scan gitleaks reste assuré par la CI) | Exécution du workflow + API GitHub |
+| S-08 | Aucun contrôle automatisé de sécurité sur le dépôt | Faible | Workflow GitHub Actions `Security` (`gitleaks` sur tout l'historique, validation Compose, fichiers sensibles suivis, `ShellCheck`, `timeout-minutes: 5`, permissions lecture seule, actions épinglées par SHA) ; Dependabot (`docker-compose` + GitHub Actions) ; `SECURITY.md` ; Secret Scanning, Push Protection, alertes Dependabot, correctifs automatiques, reporting privé et protection de la branche `main` activés | Exécution du workflow + réglages GitHub |
 | S-09 | Fuite de secrets dans Git ou dans les captures ? | — | **Aucun constat** : gitleaks sur l'historique = 0 fuite ; `.env` et `data/` (clés TLS générées) ne sont pas suivis ; PNG sans chunk texte/EXIF ; captures sans IP, email ni mot de passe | `gitleaks git .` + inspection des chunks PNG |
 
 ### Précisions
@@ -49,11 +49,6 @@ Speedtest Tracker).
 - **Uptime Kuma** : l'image rootless tourne par défaut avec l'UID 1000 ; l'UID `501` est
   utilisé pour correspondre au propriétaire du dossier monté depuis macOS via virtiofs.
   Le message `Failed to start nscd` (cache DNS) est sans impact fonctionnel.
-- **Dépôt privé (GitHub Free)** : après le passage du dépôt en privé, la protection de
-  branche, Secret Scanning / Push Protection et le signalement privé de vulnérabilités ne
-  sont plus disponibles (`403` / `404` via l'API) ; les alertes Dependabot restent activées
-  et le workflow `Security` (gitleaks, Compose, ShellCheck) continue de s'exécuter. Alternatives :
-  GitHub Pro ou repasser le dépôt en public.
 
 ### Incident de manipulation pendant l'audit
 

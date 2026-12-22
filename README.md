@@ -125,10 +125,11 @@ Audit détaillé : [`docs/securite.md`](docs/securite.md) · Politique de signal
   `docker-compose.yml` (écosystème `docker-compose`) et GitHub Actions. L'image `gitleaks`
   de la CI (étape `run:` de `security.yml`) est hors périmètre Dependabot : son digest est
   mis à jour manuellement (revue trimestrielle).
-- **Dépôt GitHub** : workflow `Security` (gitleaks sur tout l'historique, validation Compose,
-  contrôle des fichiers suivis, ShellCheck) ; alertes et correctifs automatiques Dependabot,
-  permissions Actions en lecture seule. Dépôt privé sur GitHub Free : protection de branche
-  et Secret Scanning/Push Protection indisponibles (le scan gitleaks reste assuré par la CI).
+- **Dépôt GitHub** : workflow `Security` (`gitleaks` sur tout l'historique, validation Compose,
+  contrôle des fichiers sensibles suivis, `ShellCheck`, `timeout-minutes: 5`, permissions en
+  lecture seule, actions épinglées par SHA) ; **Secret Scanning + Push Protection**, alertes
+  **Dependabot** et correctifs automatiques, **reporting privé de vulnérabilités**, et
+  **protection de la branche `main`** (pas de force-push ni suppression) activés.
 - **Captures** : aucun chunk texte/EXIF dans les PNG ; aucune IP, email ni mot de passe visible.
 
 ### Risques résiduels (assumés)
@@ -263,8 +264,7 @@ réseau tombe. Avec `DNS_BIND=0.0.0.0`, le DNS est joignable par tout le réseau
 - Les volumes (`data/`) sont ignorés par Git.
 - Ne pas exécuter `sqlite3` sur une base vivante depuis l'hôte (montage virtiofs) : utiliser
   l'API ou arrêter le conteneur.
-- Signaler toute vulnérabilité en privé au mainteneur (voir [`SECURITY.md`](SECURITY.md) ;
-  le reporting privé GitHub n'est pas disponible sur un dépôt privé GitHub Free).
+- Signaler toute vulnérabilité via le reporting privé GitHub (voir [`SECURITY.md`](SECURITY.md)).
 
 ## Structure
 
