@@ -1,0 +1,49 @@
+# Politique de sécurité
+
+## Versions prises en charge
+
+Seule la branche `main` reçoit les correctifs de sécurité. Ce dépôt est un
+laboratoire personnel : il n'y a pas de version LTS.
+
+## Signaler une vulnérabilité
+
+Merci de **ne pas ouvrir d'issue publique** pour un problème de sécurité.
+
+Utilisez le signalement privé GitHub :
+
+1. Onglet **Security** du dépôt → **Report a vulnerability**
+2. Décrivez le problème, l'impact et les étapes de reproduction
+3. Indiquez la version ou le commit concerné
+
+Une réponse sera apportée sous 7 jours ouvrés. Les rapports sont traités de
+manière confidentielle jusqu'à la publication d'un correctif.
+
+## Périmètre
+
+- `docker-compose.yml` et configuration des conteneurs
+- `scripts/` (script de correctif Colima)
+- Documentation et captures d'écran
+- Secrets éventuellement exposés dans le dépôt ou son historique
+
+## Mesures en place
+
+- Aucun secret versionné : `.env`, `secrets/` et `data/` sont dans `.gitignore`
+- Images Docker épinglées par tag + digest, mises à jour via Dependabot
+- Scan `gitleaks` de l'historique Git à chaque push (GitHub Actions)
+- GitHub Secret Scanning, Push Protection et alertes Dependabot activés
+- Interfaces d'administration liées à `127.0.0.1` uniquement
+- Mot de passe Pi-hole stocké dans un Docker secret (pas en variable d'environnement)
+- Conteneurs sans privilèges supplémentaires (`no-new-privileges`, `cap_drop: ALL`,
+  capacités minimales, limites RAM/PIDs, rotation des logs)
+- Uptime Kuma 2.x en image *rootless* (utilisateur non-root, système de fichiers
+  racine en lecture seule)
+
+## Hors périmètre
+
+- La sécurité physique de la machine et du réseau domestique
+- Les risques liés au démon Docker local (accès équivalent root pour l'utilisateur
+  du groupe `docker`)
+- Les services tiers (Docker Hub, GitHub, fournisseurs DNS `1.1.1.1` / `8.8.8.8`)
+
+Le détail de l'audit et les risques résiduels sont dans
+[`docs/securite.md`](docs/securite.md).
