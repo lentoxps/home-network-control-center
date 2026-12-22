@@ -16,6 +16,7 @@ concurrency:
 jobs:
   gitleaks:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout (historique complet)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,6 +24,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Note : Dependabot ne suit pas les images citées dans un step `run:`.
+      # Mettre à jour ce digest manuellement (revue trimestrielle).
       - name: Scan des secrets dans l'historique Git
         run: |
           docker run --rm --user "$(id -u):$(id -g)" \
@@ -32,6 +35,7 @@ jobs:
 
   compose:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,8 +44,8 @@ jobs:
 
       - name: Aucun fichier sensible suivi par Git
         run: |
-          if git ls-files | grep -E '^(\.env$|secrets/|data/)'; then
-            echo "::error::Fichier sensible suivi par Git (.env, secrets/ ou data/)"
+          if git ls-files | grep -v '^\.env\.example$' | grep -E '^(\.env(\..*)?$|secrets/|data/)'; then
+            echo "::error::Fichier sensible suivi par Git (.env, .env.*, secrets/ ou data/)"
             exit 1
           fi
 

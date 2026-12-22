@@ -31,7 +31,8 @@ manière confidentielle jusqu'à la publication d'un correctif.
 
 - Aucun secret versionné : `.env`, `secrets/` et `data/` sont dans `.gitignore`
 - Images Docker épinglées par tag + digest, mises à jour via Dependabot
-- Scan `gitleaks` de l'historique Git à chaque push (GitHub Actions)
+- Scan `gitleaks` de l'historique Git à chaque push (GitHub Actions, image épinglée par
+  digest ; hors périmètre Dependabot → digest revu manuellement chaque trimestre)
 - Alertes et correctifs automatiques Dependabot activés (dépôt privé GitHub Free : Secret
   Scanning/Push Protection et protection de branche indisponibles ; le scan gitleaks reste
   exécuté par la CI)

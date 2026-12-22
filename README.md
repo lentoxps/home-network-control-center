@@ -117,7 +117,9 @@ Audit détaillé : [`docs/securite.md`](docs/securite.md) · Politique de signal
   - Speedtest : `no-new-privileges` ;
   - `mem_limit`, `pids_limit: 256`, rotation des logs (`10m` × 3) sur les trois services.
 - **Chaîne d'approvisionnement** : images épinglées par tag + digest ; Dependabot surveille
-  `docker-compose.yml` (écosystème `docker-compose`) et GitHub Actions.
+  `docker-compose.yml` (écosystème `docker-compose`) et GitHub Actions. L'image `gitleaks`
+  de la CI (étape `run:` de `security.yml`) est hors périmètre Dependabot : son digest est
+  mis à jour manuellement (revue trimestrielle).
 - **Dépôt GitHub** : workflow `Security` (gitleaks sur tout l'historique, validation Compose,
   contrôle des fichiers suivis, ShellCheck) ; alertes et correctifs automatiques Dependabot,
   permissions Actions en lecture seule. Dépôt privé sur GitHub Free : protection de branche
@@ -133,6 +135,8 @@ Audit détaillé : [`docs/securite.md`](docs/securite.md) · Politique de signal
   possible : reverse proxy TLS local.
 - Accès au démon Docker = accès équivalent root dans la VM (utilisateur `ayman` uniquement).
 - `SPEEDTEST_APP_KEY` reste en variable d'environnement (`.env` en `600`, non versionné).
+- Le digest `gitleaks` de la CI n'est pas suivi par Dependabot (étape `run:`) : mise à jour
+  manuelle planifiée (revue trimestrielle) ; sans impact sur l'exécution locale.
 - Pas de sauvegarde automatisée : activer FileVault et prévoir des sauvegardes chiffrées.
 
 ## Problèmes rencontrés et solutions
@@ -303,6 +307,7 @@ réseau tombe. Avec `DNS_BIND=0.0.0.0`, le DNS est joignable par tout le réseau
 - [x] Page de statut Uptime Kuma (`/status/lab`)
 - [x] Documentation, script de correctif et captures d'écran
 - [x] Audit de sécurité, durcissement Docker, CI gitleaks et Dependabot
+- [ ] Revue trimestrielle du digest `gitleaks` de la CI (hors Dependabot)
 - [ ] Sauvegardes chiffrées automatiques
 - [ ] Reverse proxy TLS local (Caddy) + 2FA Uptime Kuma
 - [ ] Résolveur amont DNS chiffré (DoH/DoT)

@@ -77,6 +77,7 @@ la migration a été rejouée et un redémarrage de contrôle a confirmé la per
 | Pas de sauvegarde automatisée | Moyen | Sauvegarde ponctuelle de `data/uptime-kuma.pre-upgrade-v1.bak` ; prévoir une sauvegarde chiffrée régulière. |
 | Alertes non configurées | Faible | Monitorer la page de statut ; ajouter Telegram en roadmap. |
 | Pi-hole / Speedtest rootfs non `read_only` | Faible | Contraintes des images ; mitigé par `cap_drop: ALL`, limites et réseau dédié. |
+| Digest `gitleaks` de la CI non suivi par Dependabot | Faible | L'image `ghcr.io/gitleaks/gitleaks` est épinglée dans une étape `run:` de `security.yml`, hors périmètre Dependabot (`docker-compose.yml` et `uses:`) ; revue et mise à jour manuelles prévues chaque trimestre. |
 
 ## 4. Recommandations
 
@@ -88,6 +89,8 @@ la migration a été rejouée et un redémarrage de contrôle a confirmé la per
 - Réserver l'**adresse IP du Mac** sur la box et réserver la plage DHCP avant de
   modifier le DNS du réseau.
 - Revoir les **PR Dependabot** chaque semaine (images + actions).
+- Mettre à jour **manuellement le digest `gitleaks`** de `security.yml` chaque trimestre
+  (hors périmètre Dependabot), ou le sortir dans un Dockerfile dédié suivi par Dependabot.
 - Isoler les objets connectés dans un **VLAN invité/IoT** (semestre 2).
 
 ## 5. Commandes de vérification

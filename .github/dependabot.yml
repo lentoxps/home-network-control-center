@@ -1,3 +1,6 @@
+# Note : Dependabot ne couvre que docker-compose.yml et les actions `uses:`.
+# L'image gitleaks épinglée dans un step `run:` de security.yml est mise à jour
+# manuellement (revue trimestrielle).
 version: 2
 updates:
   - package-ecosystem: docker-compose
