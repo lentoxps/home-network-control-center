@@ -13,7 +13,7 @@ Laboratoire personnel de services réseau, **100 % Docker**, sur macOS (Apple Si
 Trois services auto-hébergés pour le réseau de la maison :
 
 - **Pi-hole** — serveur DNS avec filtrage et blocage des publicités (liste de ~92 000 domaines)
-- **Uptime Kuma** — supervision de la disponibilité des services + page de statut publique
+- **Uptime Kuma** — supervision de la disponibilité des services + page de statut locale
 - **Speedtest Tracker** — historique du débit Internet
 
 Ce projet est un lab d'apprentissage : il sert de base pour comprendre le DNS, les ports,
@@ -41,7 +41,7 @@ flowchart LR
     Internet((Internet)) --> Routeur[Routeur / Box]
     Routeur --> Mac["Mac (Colima + Docker)"]
     subgraph Mac
-        P["Pi-hole<br/>:53 DNS (LAN) · 127.0.0.1:8081 admin"]
+        P["Pi-hole<br/>DNS 127.0.0.1:53 (LAN via DNS_BIND=0.0.0.0) · admin 127.0.0.1:8081"]
         U["Uptime Kuma<br/>127.0.0.1:3001 · /status/lab"]
         S["Speedtest Tracker<br/>127.0.0.1:8080"]
     end
@@ -52,18 +52,18 @@ flowchart LR
 
 | Service           | Rôle                      | Ports publiés                          | URL locale                          | Image Docker (épinglée) |
 | ----------------- | ------------------------- | -------------------------------------- | ----------------------------------- | ----------------------- |
-| Pi-hole           | DNS + blocage des pubs    | `53/tcp` + `53/udp` (LAN), `127.0.0.1:8081` | http://localhost:8081/admin    | `pihole/pihole:2026.12.0` |
-| Uptime Kuma       | Supervision + page statut | `127.0.0.1:3001`                       | http://localhost:3001               | `louislam/uptime-kuma:2.5.13-rootless` |
-| Speedtest Tracker | Historique du débit       | `127.0.0.1:8080`                       | http://localhost:8080               | `lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls189` |
+| Pi-hole           | DNS + blocage des pubs    | `127.0.0.1:53/tcp + 53/udp` (défaut) ; `DNS_BIND=0.0.0.0` pour le LAN ; `127.0.0.1:8081` | `http://localhost:8081/admin` | `pihole/pihole:2026.12.0` |
+| Uptime Kuma       | Supervision + page de statut locale | `127.0.0.1:3001`             | `http://localhost:3001`             | `louislam/uptime-kuma:2.5.13-rootless` |
+| Speedtest Tracker | Historique du débit       | `127.0.0.1:8080`                       | `http://localhost:8080`             | `lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls189` |
 
 Les images sont épinglées par **tag + digest `sha256`** dans `docker-compose.yml`.
-Seules les interfaces d'administration sont limitées à `127.0.0.1` ; le port DNS `53` est
-publié sur le réseau local volontairement.
+Les interfaces d'administration et le DNS `53/tcp+udp` sont limités à `127.0.0.1` par
+défaut. Pour servir le DNS au réseau local (maison), définir `DNS_BIND=0.0.0.0` dans `.env`.
 
 > **Note :** Les URLs `localhost` ne sont pas des démos publiques : elles fonctionnent
 > uniquement sur la machine qui exécute la stack, après avoir créé `.env` et
-> `secrets/pihole_password.txt`, puis lancé `make up`. Les interfaces d'administration sont
-> volontairement limitées à `127.0.0.1` (non exposées sur Internet).
+> `secrets/pihole_password.txt`, puis lancé `make up`. Les interfaces d'administration et le
+> DNS (par défaut) sont volontairement limités à `127.0.0.1`, non exposés sur Internet.
 
 ## Stack technique
 
@@ -85,8 +85,8 @@ publié sur le réseau local volontairement.
    DNS Pi-hole TCP 53), page de statut « Home Lab », migré de 1.23 vers 2.5.13 *rootless*.
 5. **Speedtest Tracker** — compte admin sécurisé, premier test exécuté et historique
    visualisable (débit descendant, montant, ping, perte de paquets).
-6. **Accès réseau local** — DNS de Pi-hole joignable sur l'IP LAN de la machine (usage
-   familial optionnel, avec les précautions nécessaires).
+6. **Accès réseau local (optionnel)** — DNS de Pi-hole ouvrable sur l'IP LAN de la machine
+   via `DNS_BIND=0.0.0.0` dans `.env` (désactivé par défaut, sûr en Wi-Fi public).
 7. **Documentation** — README, guide de dépannage macOS/Colima, audit de sécurité, script de
    correctif, Makefile et captures d'écran.
 8. **Sécurité & durcissement** — audit complet, secrets isolés, réduction des privilèges,
@@ -100,7 +100,9 @@ Audit détaillé : [`docs/securite.md`](docs/securite.md) · Politique de signal
 [`SECURITY.md`](SECURITY.md).
 
 - **Exposition réseau** : interfaces d'administration liées à `127.0.0.1` uniquement
-  (testé : inaccessible depuis l'IP LAN) ; le port DNS `53` reste ouvert au LAN par conception.
+  (testé : inaccessible depuis l'IP LAN) ; le DNS `53/tcp+udp` est aussi limité à
+  `127.0.0.1` par défaut. `DNS_BIND=0.0.0.0` dans `.env` l'ouvre au LAN (réseau maison
+  uniquement, jamais sur un Wi-Fi public).
 - **Secrets** : mot de passe Pi-hole dans un Docker secret (`secrets/pihole_password.txt`,
   lu via `WEBPASSWORD_FILE`, absent de `docker inspect`) ; `.env` en `600` ; `secrets/`,
   `.env` et `data/` ignorés par Git ; aucun secret dans l'historique Git.
@@ -117,15 +119,16 @@ Audit détaillé : [`docs/securite.md`](docs/securite.md) · Politique de signal
 - **Chaîne d'approvisionnement** : images épinglées par tag + digest ; Dependabot surveille
   `docker-compose.yml` (écosystème `docker-compose`) et GitHub Actions.
 - **Dépôt GitHub** : workflow `Security` (gitleaks sur tout l'historique, validation Compose,
-  contrôle des fichiers suivis, ShellCheck) ; Secret Scanning + Push Protection, alertes
-  Dependabot et correctifs automatiques, reporting privé de vulnérabilités, protection de
-  la branche `main` (pas de force-push ni suppression), permissions Actions en lecture seule.
+  contrôle des fichiers suivis, ShellCheck) ; alertes et correctifs automatiques Dependabot,
+  permissions Actions en lecture seule. Dépôt privé sur GitHub Free : protection de branche
+  et Secret Scanning/Push Protection indisponibles (le scan gitleaks reste assuré par la CI).
 - **Captures** : aucun chunk texte/EXIF dans les PNG ; aucune IP, email ni mot de passe visible.
 
 ### Risques résiduels (assumés)
 
-- Le port DNS `53` est ouvert au réseau local : ne jamais l'exposer sur Internet (redirection
-  de port sur la box à proscrire).
+- Si `DNS_BIND=0.0.0.0` est activé pour le réseau de la maison, le port DNS `53` est ouvert
+  au LAN : à réserver au réseau domestique de confiance, à ne jamais utiliser sur un Wi-Fi
+  public, et à ne jamais exposer sur Internet (redirection de port sur la box à proscrire).
 - Interfaces d'administration en HTTP mais accessibles uniquement en local ; évolution
   possible : reverse proxy TLS local.
 - Accès au démon Docker = accès équivalent root dans la VM (utilisateur `ayman` uniquement).
@@ -140,6 +143,7 @@ Audit détaillé : [`docs/securite.md`](docs/securite.md) · Politique de signal
 | DNS UDP qui ne répond pas (`dig` en timeout) | Le forwarder `ssh` par défaut de Colima ne relaie que le TCP | Redémarrage de Colima avec `--port-forwarder grpc` (gvproxy) |
 | Page de statut en 404 | Slug resté sur la valeur par défaut `slug` | Slug corrigé en `lab` + redémarrage de Kuma |
 | Interfaces admin accessibles depuis le LAN | Ports publiés sur `0.0.0.0` | Publication limitée à `127.0.0.1` (vérifié avec `lsof` + `curl` LAN) |
+| Port DNS `53` exposé au LAN par défaut | `53:53` publié sur `0.0.0.0` avec `listeningMode: all` | Liaison par défaut à `127.0.0.1` (`${DNS_BIND:-127.0.0.1}:53:53`) ; `DNS_BIND=0.0.0.0` dans `.env` pour le réseau maison |
 | Pi-hole : warnings `CAP_* is not available` | `no-new-privileges` bloque `setcap`/`capsh` de l'entrypoint | Retrait de `no-new-privileges` pour Pi-hole uniquement, `cap_drop: ALL` + caps listées ; `CAP_SYS_TIME` non accordé (NTP FTL désactivé) |
 | Speedtest en `read_only` : erreurs 500 | Le mode read-only LinuxServer.io désactive `PUID`/`PGID` et le lien DB | `read_only` abandonné pour Speedtest ; `cap_drop: ALL` + caps minimales conservées |
 | Kuma : `SQLITE_CORRUPT: database disk image is malformed` | Lecture `sqlite3` depuis l'hôte pendant l'écriture WAL de Kuma (virtiofs) | Restauration de la sauvegarde pré-upgrade, migration rejouée, redémarrage validé — ne plus ouvrir la DB vivante depuis l'hôte |
@@ -180,6 +184,9 @@ chmod 600 .env
 # Éditer .env et renseigner SPEEDTEST_APP_KEY :
 #   echo "SPEEDTEST_APP_KEY=base64:$(openssl rand -base64 32)"
 
+# (Optionnel, réseau maison uniquement) Décommenter dans .env :
+#   DNS_BIND=0.0.0.0   # expose le DNS 53 au LAN ; laisser 127.0.0.1 partout ailleurs
+
 # Mot de passe Pi-hole dans un Docker secret (jamais dans .env)
 mkdir -p secrets && chmod 700 secrets
 openssl rand -base64 18 > secrets/pihole_password.txt
@@ -200,7 +207,7 @@ docker compose up -d
 
 Le correctif Colima n'est pas nécessaire : copier `.env.example` vers `.env`, créer le secret
 `secrets/pihole_password.txt`, renseigner `SPEEDTEST_APP_KEY` puis `docker compose up -d`.
-Sur Linux, adaptant l'UID de Kuma (`user: "501:1000"`) à l'utilisateur local.
+Sur Linux, adapter l'UID de Kuma (`user: "501:1000"`) à l'utilisateur local.
 
 ## Vérifications
 
@@ -225,7 +232,11 @@ lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(3001|8080|8081)\b'
 détecte un secret ; s'il n'est pas installé, le scan est ignoré avec un message explicite
 (la CI GitHub Actions effectue le scan dans tous les cas).
 
-Accès depuis le réseau local (optionnel) :
+Accès DNS depuis le réseau local (optionnel, réseau maison uniquement) :
+
+1. Dans `.env`, ajouter `DNS_BIND=0.0.0.0`, puis relancer Pi-hole :
+   `docker compose up -d pihole`.
+2. Tester la résolution depuis la machine :
 
 ```bash
 dig @$(ipconfig getifaddr en0) google.com
@@ -233,16 +244,18 @@ dig @$(ipconfig getifaddr en0) google.com
 
 Pour bloquer les publicités sur tout le réseau, configurer le DNS de la box vers l'IP LAN de
 la machine. ⚠️ La machine doit rester allumée et Colima démarré, sinon la résolution DNS du
-réseau tombe. Ne jamais exposer le port 53 sur Internet.
+réseau tombe. Avec `DNS_BIND=0.0.0.0`, le DNS est joignable par tout le réseau connecté :
+à éviter sur un Wi-Fi public (café, école). Ne jamais exposer le port 53 sur Internet.
 
 ## Sécurité — bonnes pratiques du dépôt
 
-- Les secrets (`PIHOLE_PASSWORD` dans `secrets/`, `SPEEDTEST_APP_KEY` dans `.env`) ne sont
+- Les secrets (mot de passe Pi-hole dans `secrets/`, `SPEEDTEST_APP_KEY` dans `.env`) ne sont
   jamais versionnés ; `.env.example` ne contient que des valeurs d'exemple.
 - Les volumes (`data/`) sont ignorés par Git.
 - Ne pas exécuter `sqlite3` sur une base vivante depuis l'hôte (montage virtiofs) : utiliser
   l'API ou arrêter le conteneur.
-- Signaler toute vulnérabilité via le reporting privé GitHub (voir [`SECURITY.md`](SECURITY.md)).
+- Signaler toute vulnérabilité en privé au mainteneur (voir [`SECURITY.md`](SECURITY.md) ;
+  le reporting privé GitHub n'est pas disponible sur un dépôt privé GitHub Free).
 
 ## Structure
 

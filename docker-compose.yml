@@ -2,11 +2,13 @@ name: home-network-control-center
 
 # Durcissement :
 # - Interfaces d'administration liées à 127.0.0.1 uniquement (non exposées au LAN).
-# - Seul le DNS (53/tcp + 53/udp) est publié sur le réseau local, volontairement.
+# - DNS (53/tcp + 53/udp) lié à 127.0.0.1 par défaut (sûr en Wi-Fi public).
+#   Pour le servir au réseau local (maison) : DNS_BIND=0.0.0.0 dans .env.
 # - Mot de passe Pi-hole lu depuis un Docker secret (./secrets/pihole_password.txt),
 #   jamais présent dans les variables d'environnement du conteneur.
 # - Images épinglées par tag + digest (pas de "latest" flottant).
-# - Conteneurs sans privilèges supplémentaires, capacités minimales, limites RAM/PIDs, logs bornés.
+# - Conteneurs durcis : capacités minimales, no-new-privileges quand l'image le permet,
+#   limites RAM/PIDs, rotation des logs.
 
 x-logging: &default-logging
   driver: json-file
@@ -20,8 +22,8 @@ services:
     image: pihole/pihole:2026.12.0@sha256:dfc42061ef48df869b8ac128ff7a5d4af021d113419ac1458995f100f870d026
     hostname: pihole
     ports:
-      - "53:53/tcp"
-      - "53:53/udp"
+      - "${DNS_BIND:-127.0.0.1}:53:53/tcp"
+      - "${DNS_BIND:-127.0.0.1}:53:53/udp"
       - "127.0.0.1:8081:80/tcp"
     environment:
       TZ: ${TZ:-Africa/Casablanca}

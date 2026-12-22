@@ -9,7 +9,9 @@ laboratoire personnel : il n'y a pas de version LTS.
 
 Merci de **ne pas ouvrir d'issue publique** pour un problème de sécurité.
 
-Utilisez le signalement privé GitHub :
+Le dépôt étant **privé** (GitHub Free), le signalement privé GitHub via l'onglet Security
+n'est pas disponible. En attendant, signaler le problème directement et en privé au
+mainteneur. Si le dépôt devient public ou passe sur GitHub Pro :
 
 1. Onglet **Security** du dépôt → **Report a vulnerability**
 2. Décrivez le problème, l'impact et les étapes de reproduction
@@ -30,11 +32,15 @@ manière confidentielle jusqu'à la publication d'un correctif.
 - Aucun secret versionné : `.env`, `secrets/` et `data/` sont dans `.gitignore`
 - Images Docker épinglées par tag + digest, mises à jour via Dependabot
 - Scan `gitleaks` de l'historique Git à chaque push (GitHub Actions)
-- GitHub Secret Scanning, Push Protection et alertes Dependabot activés
-- Interfaces d'administration liées à `127.0.0.1` uniquement
+- Alertes et correctifs automatiques Dependabot activés (dépôt privé GitHub Free : Secret
+  Scanning/Push Protection et protection de branche indisponibles ; le scan gitleaks reste
+  exécuté par la CI)
+- Interfaces d'administration liées à `127.0.0.1` uniquement ; DNS `53/tcp+udp` lié à
+  `127.0.0.1` par défaut (`DNS_BIND=0.0.0.0` dans `.env` pour l'ouvrir au réseau local)
 - Mot de passe Pi-hole stocké dans un Docker secret (pas en variable d'environnement)
-- Conteneurs sans privilèges supplémentaires (`no-new-privileges`, `cap_drop: ALL`,
-  capacités minimales, limites RAM/PIDs, rotation des logs)
+- Conteneurs durcis (limites RAM/PIDs, rotation des logs ; `cap_drop: ALL` + capacités
+  minimales sur Pi-hole et Speedtest ; `no-new-privileges` sur Uptime Kuma et Speedtest ;
+  exception `setcap`/`capsh` documentée pour Pi-hole)
 - Uptime Kuma 2.x en image *rootless* (utilisateur non-root, système de fichiers
   racine en lecture seule)
 

@@ -78,7 +78,19 @@ docker compose logs pihole --tail 20
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/admin/
 ```
 
-## 4. Bonnes pratiques
+## 4. DNS lié à 127.0.0.1 par défaut (`lsof` affiche `*:53`)
+
+Par défaut, `docker-compose.yml` publie le DNS uniquement sur `127.0.0.1`
+(`"${DNS_BIND:-127.0.0.1}:53:53/tcp"`), pour ne rien exposer sur un Wi-Fi public.
+
+Avec le forwarder `grpc` de Colima, `lsof` peut afficher `limactl ... TCP *:53 (LISTEN)` :
+c'est le *pseudoloopback forwarder* de Lima, qui rejette (TCP) ou ignore (UDP) les clients
+non-loopback. Vérification : `dig @$(ipconfig getifaddr en0) google.com` échoue (timeout).
+
+Pour servir le DNS au réseau local (maison uniquement) : ajouter `DNS_BIND=0.0.0.0` dans
+`.env`, puis `docker compose up -d pihole`. Le port 53 est alors joignable sur l'IP LAN.
+
+## 5. Bonnes pratiques
 
 - Garder le Mac éveillé (Réglages → Batterie) si Pi-hole sert tout le réseau.
 - Réserver une IP fixe (bail DHCP) pour le Mac sur la box.
