@@ -66,7 +66,7 @@ publié sur le réseau local volontairement.
 - **Docker Compose** avec volumes persistants (`./data/`, ignoré par Git)
 - Pi-hole v6.7 (2026.12.0), Uptime Kuma 2.5.13 *rootless*, Speedtest Tracker 1.15.3
 - Scripts Bash + Makefile pour l'exploitation (`up`, `down`, `logs`, `check`, `fix-colima`)
-- CI sécurité : **gitleaks**, validation Compose, ShellCheck, **Dependabot**
+- CI sécurité : **gitleaks**, validation Compose, ShellCheck, **Dependabot** (`docker-compose` + GitHub Actions)
 
 ## Ce qui a été réalisé
 
@@ -110,7 +110,7 @@ Audit détaillé : [`docs/securite.md`](docs/securite.md) · Politique de signal
   - Speedtest : `no-new-privileges` ;
   - `mem_limit`, `pids_limit: 256`, rotation des logs (`10m` × 3) sur les trois services.
 - **Chaîne d'approvisionnement** : images épinglées par tag + digest ; Dependabot surveille
-  Docker et GitHub Actions.
+  `docker-compose.yml` (écosystème `docker-compose`) et GitHub Actions.
 - **Dépôt GitHub** : workflow `Security` (gitleaks sur tout l'historique, validation Compose,
   contrôle des fichiers suivis, ShellCheck) ; Secret Scanning + Push Protection, alertes
   Dependabot et correctifs automatiques, reporting privé de vulnérabilités, protection de
