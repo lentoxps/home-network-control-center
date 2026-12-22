@@ -5,6 +5,11 @@
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Colima-000000?logo=apple&logoColor=white)](#prérequis-et-installation)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+> **Lab d'apprentissage —** Ce dépôt est une expérimentation personnelle réalisée en 1ʳᵉ année
+> pour apprendre les réseaux, Docker et les bases de la sécurité. Il n'a pas vocation à servir
+> de référence de production : n'hésitez pas à jeter un œil et à partager vos retours ou
+> suggestions d'amélioration.
+
 Laboratoire personnel de services réseau, **100 % Docker**, sur macOS (Apple Silicon) avec
 [Colima](https://github.com/abiosoft/colima) — sans Docker Desktop.
 
